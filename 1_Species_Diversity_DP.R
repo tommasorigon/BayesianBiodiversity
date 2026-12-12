@@ -390,37 +390,6 @@ p5.bis <- ggplot(data = data.frame(alphas = K_power_01), aes(x = alphas, y = ..d
 p5.bis
 ggsave("total_species_bis.pdf", p5.bis, width = 6, height = 4)
 
-# ---- Power posteriors across rho: alpha and K_n ----
-p6 <- ggplot(
-  data = data.frame(
-    alphas = c(alpha_power_25, alpha_power_1, alpha_power_01, alpha_power_001),
-    Model = rep(c("A. rho = 0.25", "B. rho = 0.1", "C. rho = 0.01", "D. rho = 0.001"), each = R)
-  ),
-  aes(x = alphas, y = ..density..)
-) +
-  geom_density() +
-  facet_wrap(. ~ Model, scales = "free_y") +
-  theme_light() +
-  ylab("Density") +
-  xlab(expression(alpha))
-p6
-ggsave("alpha_power.pdf", p6, width = 7, height = 5)
-
-p7 <- ggplot(
-  data = data.frame(
-    alphas = c(K_power_25, K_power_1, K_power_01, K_power_001),
-    Model = rep(c("A. rho = 0.25", "B. rho = 0.1", "C. rho = 0.01", "D. rho = 0.001"), each = R)
-  ),
-  aes(x = alphas, y = ..density..)
-) +
-  geom_density() +
-  facet_wrap(. ~ Model, scales = "free_y") +
-  theme_light() +
-  ylab("Probability") +
-  xlab("# of distinct species")
-p7
-ggsave("total_species_power.pdf", p7, width = 7, height = 5)
-
 # ---- Summary quantiles for credible-interval plots and tables ----
 sum_quant <- function(x) {
   first <- quantile(x, probs = c(0.01, 0.25))

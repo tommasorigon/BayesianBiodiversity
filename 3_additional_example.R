@@ -138,34 +138,6 @@ ggsave("rarefaction2.pdf", p2, width = 6, height = 4)
 
 ## ---- Plot 3: posterior of gamma (default vs concentrated prior) ------------
 
-# Single-posterior density with posterior mean (dashed) and 99% CI (dotted).
-plot_gamma_posterior <- function(samples, title, bw = 0.4) {
-  ggplot(data.frame(gamma = samples, panel = title), aes(x = gamma)) +
-    geom_density(bw = bw) +
-    geom_vline(xintercept = mean(samples), linetype = "dashed") +
-    geom_vline(xintercept = quantile(samples, c(0.005, 0.995)), linetype = "dotted") +
-    theme_light() +
-    xlab(expression(gamma)) +
-    ylab("Density") +
-    facet_wrap(~ panel)
-}
-
-# Default, weakly informative Gamma(1e-4, 1e-4) prior.
-p3 <- plot_gamma_posterior(
-  gamma_posterior_samples,
-  "Posterior distribution of the fundamental number of biodiversity"
-)
-p3
-ggsave("gamma_posterior2.pdf", p3, width = 7, height = 5)
-
-# Highly concentrated Gamma(200, 5) prior.
-p3.bis <- plot_gamma_posterior(
-  gamma_posterior_concentrated,
-  "Posterior under a highly concentrated Gamma(200, 5) prior"
-)
-p3.bis
-ggsave("gamma_posterior2_concentrated.pdf", p3.bis, width = 7, height = 5)
-
 # Overlay both posteriors in a single panel for direct comparison.
 gamma_compare <- rbind(
   data.frame(gamma = gamma_posterior_samples,      Prior = "Default: Gamma(1e-4, 1e-4)"),

@@ -2,7 +2,7 @@
 
 Replication material for
 
-> Rigon, T., Hsu, C.-L. and Dunson, D. B. **A Bayesian theory for estimation of biodiversity**.
+> Rigon, T., Hsu, C.-L. and Dunson, D. B. **A Bayesian theory for estimation of biodiversity**. *Statistical Science*, to appear.
 
 The paper develops Bayesian nonparametric methods for the estimation of biodiversity, building on the literature on Gibbs-type priors. It argues that the *σ-diversity* is the natural extension of Hubbell's fundamental biodiversity number, develops theory and posterior sampling for the Aldous–Pitman (AP) process, and proposes *taxonomic Gibbs-type priors* accommodating the hierarchical structure of Linnean taxonomy. The main application concerns the tree flora of the Amazonian basin.
 
@@ -92,11 +92,47 @@ source("4_simulations.R")
 
 Every stochastic block is preceded by `set.seed(123)`, so the figures and tables are exactly reproducible.
 
-**A warning on running time.** These are not quick scripts. `1_Species_Diversity_DP.R` draws `R = 1e6` Monte Carlo samples for each of several coarsening exponents; `2_taxonomic_diversity.R` runs six Gibbs samplers of `R = 1e5` iterations over all genera; and `4_simulations.R` fits both models to 1000 replicates at each of nine configurations per generating process, with sample sizes up to `n = 1e5`. Expect hours rather than minutes, and reduce `R` (or `cfg$R`) first if you only want to check that the code runs.
+### Figures and tables
+
+Numbering follows the accepted version of the paper; `S` denotes the Supplementary Material.
+
+| Paper | Output | Script |
+| --- | --- | --- |
+| Figure 1(a) | `sites.pdf` | `0_map_of_the_sites.R` |
+| Figure 1(b) | `alpha_bis.pdf` | `1_Species_Diversity_DP.R` |
+| Figure 2 | schematic illustration, not produced by code | — |
+| Figure 3 | `rarefaction.pdf` | `1_Species_Diversity_DP.R` |
+| Figure 4 | `freq_of_freq.pdf` | `1_Species_Diversity_DP.R` |
+| Figure 5 | `RAD.pdf` | `1_Species_Diversity_DP.R` |
+| Figure 6 | `total_species_bis.pdf` | `1_Species_Diversity_DP.R` |
+| Figure 7 | `taxonomic_family.pdf` | `2_taxonomic_diversity.R` |
+| Figure 8 | `taxonomic_genus_diversities.pdf` | `2_taxonomic_diversity.R` |
+| Tables 1 and 2 | printed to the console | `1_Species_Diversity_DP.R` |
+| Figure S1 | `gamma_posterior2_comparison.pdf` | `3_additional_example.R` |
+| Figure S2 | `freq_of_freq2.pdf`, `rarefaction2.pdf` | `3_additional_example.R` |
+| Figure S3 | `extrapolation2.pdf` | `3_additional_example.R` |
+| Table S1 | printed to the console | `3_additional_example.R` |
+| Figures S4–S7 | `sim_shannon_rmse.pdf`, `sim_diversity_rmse.pdf`, `sim_boxplot_alpha.pdf`, `sim_boxplot_gamma.pdf` | `4_simulations.R` |
+| Table S2 | printed to the console | `1_Species_Diversity_DP.R` |
+| Figure S8 | `calibration_alpha.pdf` | `1_Species_Diversity_DP.R` |
+| Figure S9 | `calibration_gamma.pdf` | `2_taxonomic_diversity.R` |
+| Figures S10–S13 | `alpha.pdf`, `total_species.pdf`, `alpha_power_range.pdf`, `total_species_power_range.pdf` | `1_Species_Diversity_DP.R` |
+| Figure S14 | `taxonomic_genus_diversities_full.pdf` | `2_taxonomic_diversity.R` |
+
+**A warning on running time.** These are not quick scripts. `1_Species_Diversity_DP.R` draws `R = 1e6` Monte Carlo samples for each of several coarsening exponents; `2_taxonomic_diversity.R` runs six Gibbs samplers (one for each coarsening exponent ρ) of `R = 1e5` iterations after a burn-in of 1000 over all genera; and `4_simulations.R` fits both models to 1000 replicates at each of nine configurations per generating process, with sample sizes up to `n = 1e5`. On a recent laptop each script takes from a few minutes (`3_additional_example.R`) to about an hour (`2_taxonomic_diversity.R`), and the four can be run in parallel. Some scripts call base-R `plot()` for MCMC diagnostics, which writes `Rplots.pdf` when run non-interactively. To avoid that file, run `options(device = function(...) pdf(NULL))` first. Reduce `R` (or `cfg$R`) if you only want to check that the code runs.
 
 ---
 
 ## Citation
 
 If you use this code, please cite the paper and, where relevant, the **BNPvegan** package.
+
+```bibtex
+@article{Rigon2026biodiversity,
+  author  = {Rigon, Tommaso and Hsu, Ching-Lung and Dunson, David B.},
+  title   = {A {B}ayesian theory for estimation of biodiversity},
+  journal = {Statistical Science},
+  note    = {To appear}
+}
+```
 
