@@ -8,6 +8,7 @@ library(BNPvegan)     # devtools::install_github("alessandrozito/BNPvegan")
 library(ConjugateDP)
 library(ggplot2)
 library(scales)
+library(ggthemes)     # scale_fill_tableau(), scale_color_tableau()
 # entropart and knitr are used via :: and need not be attached.
 
 source("AldousPitman.R")
@@ -247,8 +248,10 @@ df_ext <- thin_rows(data.frame(
   ext_ap  = c(rep(NA, n), ext_ap)
 ))
 
-df_ext[df_ext$n == 2*n, ]$ext_ap - k
-df_ext[df_ext$n == 3*n, ]$ext_ap - k
+# Expected number of new genes in a further sample of size n and 2n
+# (taken before thinning: df_ext may not contain the rows n + m exactly).
+ext_ap[n] - k
+ext_ap[2 * n] - k
 
 p4 <- ggplot(df_ext, aes(x = n, y = rar_obs)) +
   geom_point() +

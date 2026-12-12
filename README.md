@@ -22,10 +22,10 @@ To reproduce the analyses of Section 5, obtain the data from the source above an
 
 | File | Columns used |
 | --- | --- |
-| `dataset/clean_dataset.csv` | `Accepted_species`, `Accepted_family`, `Genus_matched`, `n.ind`, `population.mean`, `population.sd` |
+| `dataset/clean_dataset.csv` | `Accepted_species`, `Accepted_family`, `n.ind`, `population.mean`, `population.sd` |
 | `dataset/sites_data.csv` | `Longitude`, `Latitude_orig`, `Country` |
 
-There is one row per species. The expressed sequence tag (EST) data of the supplementary case study are small enough to be hard-coded directly in `3_additional_example.R`, and are taken from Lijoi, Mena and Prünster (2007); no download is required.
+There is one row per species, whose name is written as `Genus_species`. The genus is taken from the first part of `Accepted_species`, rather than from the `Genus_matched` column of the original file, which contains a few wrong matches. The expressed sequence tag (EST) data of the supplementary case study are small enough to be hard-coded directly in `3_additional_example.R`, and are taken from Lijoi, Mena and Prünster (2007); no download is required.
 
 ---
 
@@ -45,7 +45,7 @@ The remaining dependencies are on CRAN:
 
 ```r
 install.packages(c(
-  "Rcpp", "truncnorm",                                  # sampling
+  "Rcpp", "RcppArmadillo", "truncnorm",                 # sampling
   "ggplot2", "ggthemes", "scales", "tidyverse",         # graphics and wrangling
   "coda", "dplyr", "knitr", "xtable",                   # diagnostics and tables
   "vegan", "SPECIES", "iNEXT", "entropart",             # classical diversity estimators
@@ -61,6 +61,7 @@ Scripts are numbered in the order in which they should be run. Each is self-cont
 
 | Script | Produces |
 | --- | --- |
+| `0_map_of_the_sites.R` | Map of the sampled plots (optional). It downloads the background tiles from Stadia Maps and needs a free API key, read from the environment variable `STADIA_MAPS_KEY` (e.g. a line `STADIA_MAPS_KEY=...` in `~/.Renviron`). |
 | `1_Species_Diversity_DP.R` | Section 5.1. Estimation of the σ-diversity under the Dirichlet process (σ = 0): model checking, rarefaction, rank-abundance diagram, coarsened posteriors for α and for the total number of species, calibration of the coarsening exponent ρ, and the comparison of the model-based Simpson, Shannon, Tsallis and Hill measures against their classical counterparts. |
 | `2_taxonomic_diversity.R` | Section 5.2. Taxonomic Gibbs-type priors: genus-within-family diversities (σ = 0), species-within-genus diversities (Aldous–Pitman, σ = 1/2), the Gibbs sampler for the hierarchical model, and the conditional biodiversities. |
 | `3_additional_example.R` | Supplementary Material. The genomic (EST) case study under the Aldous–Pitman process, including the prior sensitivity analysis and the extrapolation curve. |
@@ -71,6 +72,7 @@ Supporting code, sourced by the scripts above rather than run on its own:
 | File | Contents |
 | --- | --- |
 | `AldousPitman.R` | The Aldous–Pitman machinery: the ratio-of-uniforms samplers for the latent variables, `rgamma_diversity()` for the posterior of the diversity γ, the stick-breaking construction `aldous_pitman_sb()`, the predictive samplers `rAP()` and `rAP_post()`, and the Gibbs sampler for the taxonomic model. |
+| `Hermites.cpp` | Hermite functions $h_\nu(t)$ for negative integer $\nu$, computed on the log scale by recursion and used in the Aldous–Pitman predictive formulas. |
 | `rstickbreaking.cpp` | Stick-breaking weights for a Gibbs-type prior, with dynamic or static truncation. |
 | `DP_sampling.cpp` | Chinese-restaurant sampler for the Pitman–Yor and Dirichlet processes, used for the rank-abundance diagram. |
 
@@ -81,13 +83,14 @@ Supporting code, sourced by the scripts above rather than run on its own:
 With the data in place:
 
 ```r
+source("0_map_of_the_sites.R")   # optional, requires STADIA_MAPS_KEY
 source("1_Species_Diversity_DP.R")
 source("2_taxonomic_diversity.R")
 source("3_additional_example.R")
 source("4_simulations.R")
 ```
 
-Every script sets `set.seed(123)` before each stochastic block, so the figures and tables are exactly reproducible.
+Every stochastic block is preceded by `set.seed(123)`, so the figures and tables are exactly reproducible.
 
 **A warning on running time.** These are not quick scripts. `1_Species_Diversity_DP.R` draws `R = 1e6` Monte Carlo samples for each of several coarsening exponents; `2_taxonomic_diversity.R` runs six Gibbs samplers of `R = 1e5` iterations over all genera; and `4_simulations.R` fits both models to 1000 replicates at each of nine configurations per generating process, with sample sizes up to `n = 1e5`. Expect hours rather than minutes, and reduce `R` (or `cfg$R`) first if you only want to check that the code runs.
 

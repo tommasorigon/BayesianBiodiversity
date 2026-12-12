@@ -1,5 +1,6 @@
 # Exact sampling for lambda ------------------------------------------------------------------------
 
+Rcpp::sourceCpp("Hermites.cpp")
 Rcpp::sourceCpp("rstickbreaking.cpp")
 
 ldens_marg <- function(v, n, k, a_gamma, b_gamma) {
@@ -79,7 +80,8 @@ rAP <- function(n, gamma){
   d[1] <- k <- 1
   
   for(j in 2:n){
-    u <- rUtilde(R = 1, n = j, k = k, gamma = gamma)
+    # X_j is drawn given the previous j - 1 observations (k distinct values)
+    u <- rUtilde(R = 1, n = j - 1, k = k, gamma = gamma)
     prob <-  (gamma / sqrt(2)) / (gamma / sqrt(2)  + u)
     d[j] <- rbinom(1, 1, prob)
     k <- k + d[j]
@@ -93,7 +95,8 @@ rAP_post <- function(m, n, k, gamma){
   d <- numeric(m)
 
   for(j in 1:m){
-    u <- rUtilde(R = 1, n = n + j, k = k, gamma = gamma)
+    # X_{n + j} is drawn given the previous n + j - 1 observations (k distinct values)
+    u <- rUtilde(R = 1, n = n + j - 1, k = k, gamma = gamma)
     prob <-  (gamma / sqrt(2)) / (gamma / sqrt(2)  + u)
     d[j] <- rbinom(1, 1, prob)
     k <- k + d[j]

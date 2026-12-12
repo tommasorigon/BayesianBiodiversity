@@ -19,7 +19,7 @@
 #
 #   Accepted_species  species name (one row per species)
 #   Accepted_family   family name
-#   Genus_matched     genus name
+#   (the genus is the first part of Accepted_species, see below)
 #   n.ind             number of observed individuals of the species
 # =============================================================================
 
@@ -38,6 +38,13 @@ library(scales)
 # See the DATA AVAILABILITY note above: this file must be reconstructed from the
 # supplementary material of ter Steege et al. (2013).
 dataset <- read.csv("dataset/clean_dataset.csv", sep = ";")
+
+# The genus is taken from the accepted species name ("Genus_species"). The column
+# Genus_matched contains a few wrong matches (e.g. Chomelia_polyantha -> Eugenia,
+# Mabea_inodora -> Malva), which placed some genera in two different families.
+dataset$Genus_matched <- sub("_.*", "", dataset$Accepted_species)
+stopifnot(all(tapply(dataset$Accepted_family, dataset$Genus_matched,
+                     function(x) length(unique(x))) == 1))
 
 families <- unique(dataset$Accepted_family)
 genera <- unique(dataset$Genus_matched)
@@ -229,7 +236,7 @@ loglik <- function(U, gammas, n_sizes, k_sizes) {
     k <- k_sizes[j]
     u <- U[, j]
     g <- gammas[, j]
-    ll <- ll + (k - 1) * g + (2 * n - k - 2) * log(u) - u^2 / 2 - sqrt(2) * u * g
+    ll <- ll + (k - 1) * log(g) + (2 * n - k - 2) * log(u) - u^2 / 2 - u * g / sqrt(2)
   }
   ll
 }

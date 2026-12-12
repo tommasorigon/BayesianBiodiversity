@@ -37,8 +37,10 @@ cfg <- list(
   n_post      = 1000,        # posterior draws of the diversity parameter
   trunc       = 1e6,         # truncation for AP stick-breaking
   correction  = "ChaoJost",  # empirical Shannon bias correction
-  ## Priors, matching the two applications
-  dp_prior    = list(k0 = 5000, b = 0.0002),          # alpha ~ Stirling-gamma; a = k0*b
+  ## Priors. alpha ~ Stirling-gamma SG(a, b, n), with a = k0 * b and E(K_n) = k0 a priori.
+  ## SG(a, b, n) is proper iff 1 < a/b < n, so k0 = 500 keeps it proper for every n in
+  ## the grid (n >= 1000); the value k0 = 5000 of the application would not.
+  dp_prior    = list(k0 = 500, b = 0.002),            # a = 1, b = 0.002
   ap_prior    = list(a_gamma = 1e-4, b_gamma = 1e-4)  # gamma ~ Gamma
 )
 cfg$dp_prior$a <- cfg$dp_prior$k0 * cfg$dp_prior$b    # implied shape (=1)

@@ -9,6 +9,10 @@
 # Other dependencies (CRAN): ggplot2, ggthemes, vegan, SPECIES, iNEXT,
 # entropart, scales, xtable, knitr, Rcpp.
 #
+# NOTE ON ORGANISATION: library() and Rcpp::sourceCpp() calls are intentionally
+# left near their first use. Several functions are called unqualified (e.g.
+# tsallis, rarefaction), so the package load order affects name masking.
+#
 # DATA AVAILABILITY
 # -----------------
 # The Amazonian tree dataset analysed here is NOT distributed with this
@@ -26,7 +30,6 @@
 #
 #   Accepted_species  species name (one row per species)
 #   Accepted_family   family name
-#   Genus_matched     genus name
 #   n.ind             number of observed individuals of the species
 #   population.mean   estimated Amazon-wide population size of the species
 #   population.sd     standard deviation of the above
@@ -130,12 +133,12 @@ tsallis(freq_species, scales = 2, norm = FALSE, hill = TRUE)
 
 # ---- Closed-form model-based diversities at the MLE ----
 freq_rel <- freq_species / sum(freq_species)
-q <- c(0.5, 1, 1.5, 2)   # q = 1 nudged to avoid the Tsallis 1/(q-1) singularity
+q <- c(0.5, 1, 1.5, 2)   # q = 1 is the Shannon limit (handled separately below)
 
 n / (n + alpha_hat)                              # Coverage
 1 / (1 + alpha_hat)                              # Simpson model
 digamma(alpha_hat + 1) - digamma(1)              # Shannon model
-(1 - alpha_hat * beta(alpha_hat, q)) / (q - 1)   # Tsallis model
+(1 - alpha_hat * beta(alpha_hat, q[-2])) / (q[-2] - 1)   # Tsallis model (q != 1)
 
 # =============================================================================
 # Rarefaction
@@ -221,7 +224,7 @@ R <- 10^6   # Monte Carlo replicates
 N <- sum(dataset$population.mean)
 N_sd <- sum(dataset$population.sd)   # Conservative upper bound
 
-# Gamma(a, b) prior on alpha; prior mean a / b = k0.
+# Stirling-gamma SG(a, b, n) prior on alpha; prior mean of K_n equals a / b = k0.
 k0 <- 5000
 b <- 0.0002
 a <- k0 * b
@@ -351,7 +354,7 @@ p4 <- ggplot(data = data.frame(alphas = alpha_posterior_samples), aes(x = alphas
 p4
 ggsave("alpha.pdf", p4, width = 6, height = 4)
 
-# ---- Posterior of alpha (coarsened, rho = 0.1) ----
+# ---- Posterior of alpha (coarsened, rho = 0.01) ----
 p4.bis <- ggplot(data = data.frame(alphas = alpha_power_01), aes(x = alphas, y = ..density..)) +
   geom_density() +
   theme_light() +
@@ -375,7 +378,7 @@ p5 <- ggplot(data = data.frame(alphas = K_posterior_samples), aes(x = alphas, y 
 p5
 ggsave("total_species.pdf", p5, width = 6, height = 4)
 
-# ---- Posterior of K_n (coarsened, rho = 0.1) ----
+# ---- Posterior of K_n (coarsened, rho = 0.01) ----
 p5.bis <- ggplot(data = data.frame(alphas = K_power_01), aes(x = alphas, y = ..density..)) +
   geom_density() +
   theme_light() +
@@ -511,30 +514,40 @@ Hill_1_ChaoJost <- entropart::bcDiversity(freq_species, q = 1, Correction = "Cha
 Hill_15_ChaoJost <- entropart::bcDiversity(freq_species, q = 1.5, Correction = "ChaoJost")
 Hill_2_ChaoJost <- entropart::bcDiversity(freq_species, q = 2, Correction = "ChaoJost")
 
-# ---- Model-based, via Monte Carlo over the coarsened (rho = 0.1) posterior ----
+# ---- Model-based, via Monte Carlo over the coarsened (rho = 0.01) posterior ----
 Rcpp::sourceCpp("rstickbreaking.cpp")
 set.seed(123)
 
 # Stick-breaking weights for the first 10,000 coarsened-posterior alpha draws.
-probs_power_01 <- rStickBreaking_vectorized(alpha = alpha_power_01[1:10000], sigma = 0, prob_cutoff = 0.99999)
+# The truncation must be negligible: the residual stick is kept as a single atom,
+# which biases the order-0.5 indices downwards if the residual mass is not tiny
+# (with prob_cutoff = 0.99999 the Tsallis index at q = 0.5 was 94.63 instead of
+# about 94.9). Summaries are computed on the fly to avoid storing all weights.
+div_draws <- t(vapply(alpha_power_01[1:10000], function(alpha) {
+  p <- rStickBreaking(alpha, sigma = 0, prob_cutoff = 1 - 1e-10)
+  c(Tsallis_05 = (1 - sum(p^q[1])) / (q[1] - 1),
+    Tsallis_1  = -sum(p * log(p)),                       # Shannon
+    Tsallis_15 = (1 - sum(p^q[3])) / (q[3] - 1),
+    Tsallis_2  = (1 - sum(p^q[4])) / (q[4] - 1),         # 1 - Simpson
+    Hill_05    = sum(p^q[1])^(1 / (1 - q[1])),
+    Hill_1     = exp(-sum(p * log(p))),                  # exp(Shannon)
+    Hill_15    = sum(p^q[3])^(1 / (1 - q[3])),
+    Hill_2     = sum(p^q[4])^(1 / (1 - q[4])))           # 1 / Simpson
+}, numeric(8)))
+div_model <- colMeans(div_draws)
 
-# Tsallis (q = 0.5)
-Tsallis_05_model <- mean(unlist(lapply(probs_power_01, function(p) (1 - sum(p^q[1])) / (q[1] - 1)  )))
-# Tsallis (q = 1), equal to Shannon
-Tsallis_1_model <- mean(unlist(lapply(probs_power_01, function(p) - sum(p * log(p)))))
-# Tsallis (q = 1.5)
-Tsallis_15_model <- mean(unlist(lapply(probs_power_01, function(p) (1 - sum(p^q[3])) / (q[3] - 1)  )))
-# Tsallis (q = 2), equal to 1 - Simpson
-Tsallis_2_model <- mean(unlist(lapply(probs_power_01, function(p) (1 - sum(p^q[4])) / (q[4] - 1)  )))
+Tsallis_05_model <- div_model["Tsallis_05"]
+Tsallis_1_model  <- div_model["Tsallis_1"]
+Tsallis_15_model <- div_model["Tsallis_15"]
+Tsallis_2_model  <- div_model["Tsallis_2"]
+Hill_05_model    <- div_model["Hill_05"]
+Hill_1_model     <- div_model["Hill_1"]
+Hill_15_model    <- div_model["Hill_15"]
+Hill_2_model     <- div_model["Hill_2"]
 
-# Hill (q = 0.5)
-Hill_05_model <- mean(unlist(lapply(probs_power_01, function(p) sum(p^q[1])^(1 / (1 - q[1])))))
-# Hill (q = 1), equal to exponential Shannon
-Hill_1_model <- mean(unlist(lapply(probs_power_01, function(p) exp(- sum(p * log(p))))))
-# Hill (q = 1.5)
-Hill_15_model <- mean(unlist(lapply(probs_power_01, function(p) sum(p^q[3])^(1 / (1 - q[3])))))
-# Hill (q = 2), equal to 1 / Simpson
-Hill_2_model <- mean(unlist(lapply(probs_power_01, function(p) sum(p^q[4])^(1 / (1 - q[4])))))
+# Closed-form check for the Tsallis indices (stick-breaking, size-biased order):
+# E{(1 - sum pi^q) / (q - 1)} = {1 - alpha * B(alpha, q)} / (q - 1).
+colMeans(sapply(q[-2], function(qq) (1 - alpha_power_01 * beta(alpha_power_01, qq)) / (qq - 1)))
 
 # ---- Final comparison table ----
 out <- data.frame(Tsallis_05 = c(Tsallis_05_EMP, Tsallis_05_ChaoJost, Tsallis_05_model),
@@ -549,7 +562,8 @@ out <- data.frame(Tsallis_05 = c(Tsallis_05_EMP, Tsallis_05_ChaoJost, Tsallis_05
 rownames(out) <- c("Empirical", "Empirical (with correction)", "Model-based")
 knitr::kable(out, digits = 4)
 
-# Reference output (from a previous run):
+# Reference output (from a previous run, before the truncation fix above;
+# with the fix the model-based Tsallis_05 and Hill_05 become ~94.93 and ~2362.4):
 # |                            | Shannon| Tsallis_05| Tsallis_1| Tsallis_15| Tsallis_2|  Hill_05|   Hill_1| Hill_15|  Hill_2|
 #   |:---------------------------|-------:|----------:|---------:|----------:|---------:|--------:|--------:|-------:|-------:|
 #   |Empirical                   |   7.000|     90.421|     7.000|      1.921|     0.998| 2135.401| 1096.558| 640.185| 411.646|
