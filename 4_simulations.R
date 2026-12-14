@@ -193,8 +193,13 @@ knitr::kable(ap$summary, digits = 4)
 ## =====================================================================
 ## 6. Plots
 ## =====================================================================
-facet_expr <- function(gen_model, param)
-  ifelse(gen_model == "DP", paste0("alpha == ", param), paste0("gamma == ", param))
+## Panel labels as a factor: DP before AP, parameters in increasing numeric order
+## (a plain character vector would sort them alphabetically, e.g. 10, 150, 50).
+facet_expr <- function(gen_model, param) {
+  lab <- ifelse(gen_model == "DP", paste0("alpha == ", param), paste0("gamma == ", param))
+  ord <- order(gen_model != "DP", param)
+  factor(lab, levels = unique(lab[ord]))
+}
 
 theme_sim <- theme_light() +
   theme(legend.position  = "top")
